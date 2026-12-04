@@ -6,8 +6,8 @@
     "en": "Unofficial. Next buses at your Madrid stops (MobilityLabs, Powered by EMT de Madrid).",
     "fr": "Non officiel. Prochains bus à vos arrêts de Madrid (MobilityLabs, Powered by EMT de Madrid)."
   },
-  "version": "0.1.0",
-  "docker_image": "ghcr.io/lm1lc3n7/gladys-madrid-bus:0.1.0",
+  "version": "0.1.1",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-madrid-bus:0.1.1",
   "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-madrid-bus/main/cover.png",
   "categories": ["transport"],

@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+
 ### Added
 
 - The next buses at up to four Madrid bus stops, read through the MobilityLabs API (Powered by EMT de Madrid):
@@ -38,4 +40,5 @@ the notes of the version's GitHub Release.
 - `ws` 8.23.1 in the lock (GHSA-37g9-w4hg-h9qr, memory exhaustion from unbounded pong replies; dependency of
   the integration SDK).
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-madrid-bus/commits/main
+[Unreleased]: https://github.com/LM1LC3N7/gladys-madrid-bus/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-madrid-bus/releases/tag/v0.1.1
