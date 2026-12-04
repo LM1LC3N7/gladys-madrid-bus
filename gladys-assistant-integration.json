@@ -1,177 +1,367 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Madrid Bus Departures",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial. Next buses at your Madrid stops (MobilityLabs, Powered by EMT de Madrid).",
+    "fr": "Non officiel. Prochains bus à vos arrêts de Madrid (MobilityLabs, Powered by EMT de Madrid)."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-madrid-bus:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-madrid-bus/main/cover.png",
+  "categories": ["transport"],
+  "countries": ["ES"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Madrid buses",
+        "fr": "Bus de Madrid"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial, not affiliated with EMT Madrid. Powered by EMT de Madrid (data source: EMT Madrid MobilityLabs). The next buses at up to four stops, read through the MobilityLabs API. It needs a free MobilityLabs account and an application registered in it: the integration logs in with the client id and passKey of that application (your account e-mail and password are never asked). The integration counts its requests and stays within the daily budget below.",
+        "fr": "Non officiel, sans lien avec EMT Madrid. Powered by EMT de Madrid (source des données : EMT Madrid MobilityLabs). Les prochains bus à quatre arrêts au plus, lus par l'API MobilityLabs. Il faut un compte MobilityLabs gratuit et une application enregistrée dedans : l'intégration se connecte avec l'identifiant client et la passKey de cette application (l'e-mail et le mot de passe du compte ne sont jamais demandés). L'intégration compte ses requêtes et reste dans le budget quotidien ci-dessous."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://mobilitylabs.emtmadrid.es/",
+          "label": {
+            "en": "MobilityLabs portal (account, applications)",
+            "fr": "Portail MobilityLabs (compte, applications)"
+          }
+        },
+        {
+          "url": "https://apidocs.emtmadrid.es/",
+          "label": {
+            "en": "MobilityLabs API documentation",
+            "fr": "Documentation de l’API MobilityLabs"
+          }
+        },
+        {
+          "url": "https://mobilitylabs.emtmadrid.es/sip/terms-of-use",
+          "label": {
+            "en": "MobilityLabs terms of use",
+            "fr": "Conditions d’utilisation de MobilityLabs"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Client id (X-ClientId)",
+        "fr": "Identifiant client (X-ClientId)"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "The client id of your application registered on MobilityLabs, sent only to MobilityLabs, never shown in the status nor the logs.",
+        "fr": "L’identifiant client de votre application enregistrée sur MobilityLabs, envoyé seulement à MobilityLabs, jamais affiché dans le statut ni les journaux."
+      },
+      "placeholder": {
+        "en": "e.g. 8f3c…",
+        "fr": "ex. 8f3c…"
+      },
+      "required": false
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "pass_key",
+      "type": "secret",
+      "label": {
+        "en": "passKey of the application",
+        "fr": "passKey de l’application"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "The passKey of the same application, kept by Gladys in its database, never shown again, sent only to MobilityLabs.",
+        "fr": "La passKey de la même application, gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à MobilityLabs."
+      },
+      "required": false
     },
     {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes"
+      },
+      "description": {
+        "en": "The language of the device names and the arrival texts (stop names and destinations stay in Spanish).",
+        "fr": "La langue des noms d’appareils et des textes de passage (les noms d’arrêts et destinations restent en espagnol)."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "en",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
+      "key": "refresh_seconds",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Read interval (s)",
+        "fr": "Intervalle de lecture (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the arrivals are read, in seconds (30 to 600). Stretched when the daily budget would not hold it.",
+        "fr": "Fréquence de lecture des passages, en secondes (30 à 600). Allongée quand le budget quotidien ne la tiendrait pas."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 60,
+      "min": 30,
+      "max": 600
+    },
+    {
+      "key": "daily_budget",
+      "type": "number",
+      "label": {
+        "en": "Daily budget (requests)",
+        "fr": "Budget quotidien (requêtes)"
+      },
+      "description": {
+        "en": "Requests per Madrid day at most (500 to 100000; MobilityLabs grants 250000 a day to a registered application). Each stop costs one request per read; a login one more.",
+        "fr": "Requêtes par jour de Madrid au plus (500 à 100000 ; MobilityLabs accorde 250000 par jour à une application enregistrée). Chaque arrêt coûte une requête par lecture ; une connexion une de plus."
+      },
+      "required": false,
+      "default": 10000,
+      "min": 500,
+      "max": 100000
+    },
+    {
+      "key": "stop1",
+      "type": "section",
+      "label": {
+        "en": "Bus stop 1",
+        "fr": "Arrêt de bus 1"
+      },
+      "description": {
+        "en": "The number of the stop, shown on the stop pole and in the EMT app (digits, e.g. 62).",
+        "fr": "Le numéro de l’arrêt, affiché sur le poteau de l’arrêt et dans l’application de l’EMT (chiffres, ex. 62)."
+      }
+    },
+    {
+      "key": "stop1_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Home stop",
+        "fr": "ex. Arrêt maison"
+      },
+      "required": false
+    },
+    {
+      "key": "stop1_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop number",
+        "fr": "Numéro d’arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 62",
+        "fr": "ex. 62"
+      },
+      "required": false
+    },
+    {
+      "key": "stop1_lines",
+      "type": "string",
+      "label": {
+        "en": "Lines (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these lines, comma separated (e.g. 27, N26). Empty: every line.",
+        "fr": "Seulement ces lignes, séparées par des virgules (ex. 27, N26). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. 27",
+        "fr": "ex. 27"
+      },
+      "required": false
+    },
+    {
+      "key": "stop2",
+      "type": "section",
+      "label": {
+        "en": "Bus stop 2",
+        "fr": "Arrêt de bus 2"
+      }
+    },
+    {
+      "key": "stop2_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Home stop",
+        "fr": "ex. Arrêt maison"
+      },
+      "required": false
+    },
+    {
+      "key": "stop2_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop number",
+        "fr": "Numéro d’arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 62",
+        "fr": "ex. 62"
+      },
+      "required": false
+    },
+    {
+      "key": "stop2_lines",
+      "type": "string",
+      "label": {
+        "en": "Lines (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these lines, comma separated (e.g. 27, N26). Empty: every line.",
+        "fr": "Seulement ces lignes, séparées par des virgules (ex. 27, N26). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. 27",
+        "fr": "ex. 27"
+      },
+      "required": false
+    },
+    {
+      "key": "stop3",
+      "type": "section",
+      "label": {
+        "en": "Bus stop 3",
+        "fr": "Arrêt de bus 3"
+      }
+    },
+    {
+      "key": "stop3_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Home stop",
+        "fr": "ex. Arrêt maison"
+      },
+      "required": false
+    },
+    {
+      "key": "stop3_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop number",
+        "fr": "Numéro d’arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 62",
+        "fr": "ex. 62"
+      },
+      "required": false
+    },
+    {
+      "key": "stop3_lines",
+      "type": "string",
+      "label": {
+        "en": "Lines (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these lines, comma separated (e.g. 27, N26). Empty: every line.",
+        "fr": "Seulement ces lignes, séparées par des virgules (ex. 27, N26). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. 27",
+        "fr": "ex. 27"
+      },
+      "required": false
+    },
+    {
+      "key": "stop4",
+      "type": "section",
+      "label": {
+        "en": "Bus stop 4",
+        "fr": "Arrêt de bus 4"
+      }
+    },
+    {
+      "key": "stop4_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Home stop",
+        "fr": "ex. Arrêt maison"
+      },
+      "required": false
+    },
+    {
+      "key": "stop4_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop number",
+        "fr": "Numéro d’arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 62",
+        "fr": "ex. 62"
+      },
+      "required": false
+    },
+    {
+      "key": "stop4_lines",
+      "type": "string",
+      "label": {
+        "en": "Lines (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these lines, comma separated (e.g. 27, N26). Empty: every line.",
+        "fr": "Seulement ces lignes, séparées par des virgules (ex. 27, N26). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. 27",
+        "fr": "ex. 27"
+      },
+      "required": false
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test",
+      "label": {
+        "en": "Show the last read / retry the login",
+        "fr": "Voir la dernière lecture / réessayer la connexion"
+      },
+      "description": {
+        "en": "Shows what the last read of each stop gave. When MobilityLabs refused the client id and passKey, sends one login with them (30 s at least after the previous one).",
+        "fr": "Montre ce qu’a donné la dernière lecture de chaque arrêt. Si MobilityLabs a refusé l’identifiant client et la passKey, envoie une connexion avec eux (30 s au moins après la précédente)."
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
-      },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
-      ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

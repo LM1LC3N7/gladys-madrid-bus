@@ -1,61 +1,68 @@
-# Demo Devices Template
+# Madrid Bus Departures
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Unofficial integration, not affiliated with EMT Madrid. **Powered by EMT de Madrid** (data source: EMT Madrid
+MobilityLabs, https://mobilitylabs.emtmadrid.es/).
 
-## What you get
+It shows the next buses at up to four Madrid bus stops, read through the official MobilityLabs API: the next and
+the following bus with their time, the number of buses expected within 30 minutes, and a summary per line.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+This integration was **never tested with real credentials**: the answers of MobilityLabs were simulated from its
+official documentation (apidocs.emtmadrid.es) and from the answers the live API gives without an account.
+
+## What you need
+
+1. A free account on the MobilityLabs portal (https://mobilitylabs.emtmadrid.es/).
+2. An application registered in that account (free): the portal gives its **client id** (`X-ClientId`) and its
+   **passKey**. The integration logs in with these two values only (the "protected" login of MobilityLabs): the
+   e-mail and the password of your account are not asked and not used.
+
+Read the MobilityLabs terms of use (https://mobilitylabs.emtmadrid.es/sip/terms-of-use): the identifier is
+personal, and EMT may block it on abusive use.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+- **Client id** and **passKey**: the two values of your application. The passKey is kept by Gladys in its database,
+  not shown again and sent only to MobilityLabs. Neither value is written in the logs, the status or `/data`.
+- **Language**: of the device names and texts (stop names and destinations stay in Spanish, as the API gives them).
+- **Read interval**: 30 to 600 seconds (60 by default). MobilityLabs publishes no update rate for its estimates;
+  30 seconds is the shortest interval allowed.
+- **Daily budget**: 500 to 100,000 requests per Madrid day (10,000 by default). MobilityLabs grants 250,000 hits a
+  day to a registered application. Each stop costs one request per read; a login costs one more. When the stops and
+  the interval would not fit 90 % of the budget, the interval is stretched, and the status says so.
+- **Bus stops 1 to 4**: the stop number shown on the stop pole (e.g. 62), an optional name, and optionally the
+  lines to keep (e.g. `27, N26`).
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## Devices
 
-## Actions
+One device per stop, read-only, named after the stop (or the name you typed):
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+- **Next bus** and **Following bus** (texts): "27 → PLAZA CASTILLA in 4 min (21:51)". A bus beyond the horizon of
+  the estimates reads "in more than 45 min" (90 for the night lines, whose labels start with N).
+- **Buses expected (30 min)** (counter): for the scenes.
+- **Arrivals** (text): the read time, then the minutes per line and destination.
 
-## Scenes
+Add the devices from the **Discover** tab of the integration.
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+## How it reads
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- One request at a time, 1 s at least apart; one request per stop and read.
+- The access token given by the login lives in memory only. It is renewed 30 s before the end MobilityLabs gave it
+  (each call extends it). A token refused (HTTP 401, code 80) is renewed once in the read; a token of the same
+  read refused again pauses the reads (it is not a refusal of your credentials).
+- Refused credentials (the login answers code 84) are not sent again until you change them, or until the button
+  **Show the last read / retry the login** succeeds (one login, 30 s at least after the previous one). After a
+  restart, the refusal is recognised by two salted 8-bit prints kept in `/data`, not by the credentials themselves.
+- HTTP 429: a pause of 2 minutes, doubled on each new 429, up to 6 hours, longer when `Retry-After` asks for more.
+  Server errors and unexpected answers: 1 minute, doubled, up to 6 hours. The pause is kept in `/data`.
+- When the daily counter MobilityLabs gives at login is reached, the reads stop until 00:05 Madrid time (one hour at
+  least).
+- A restart, a reconnection or saving an unchanged configuration does not read sooner than the interval.
+- An answer is used only when its `Date` is within 5 minutes of the clock of your Gladys machine and its own time
+  within 3 minutes of its `Date`; otherwise nothing is published and the status says why.
+- An empty stop is published as "no bus expected" only once MobilityLabs has named the stop (a mistyped number
+  publishes nothing). A stop answered with an error code is asked again after 30 minutes.
 
-## Dashboard
+## Status and button
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
-
-## Troubleshooting
-
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+The status of the integration says, per stop, the last read and any failure, the requests of the day, the pause in
+progress and the next read. The button shows the same, and retries refused credentials once.

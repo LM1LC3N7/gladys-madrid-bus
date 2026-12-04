@@ -1,0 +1,266 @@
+[
+  {
+    "name": "budget of the day not checked",
+    "file": "src/app.js",
+    "from": "    if (q.count >= this.config.dailyBudget) return { status: 0, kind: 'budget' };\n",
+    "to": ""
+  },
+  {
+    "name": "count saved after the request",
+    "file": "src/app.js",
+    "from": "    if (this.lastSaveFailed) this.saveFailed = true;\n    if (gen !== this.gen) return null;\n    return this.call(spec, gen);",
+    "to": "    if (this.lastSaveFailed) this.saveFailed = true;\n    if (gen !== this.gen) return null;\n    const out = this.call(spec, gen);\n    q.count -= 1;\n    await this.persist();\n    q.count += 1;\n    return out;"
+  },
+  {
+    "name": "new Madrid day never starts",
+    "file": "src/app.js",
+    "from": "if (!q || q.cred !== print || q.day < day) {",
+    "to": "if (!q || q.cred !== print) {"
+  },
+  {
+    "name": "quota day after tomorrow believed",
+    "file": "src/app.js",
+    "from": "      q.day <= tomorrow &&\n",
+    "to": ""
+  },
+  {
+    "name": "interval not stretched to the budget",
+    "file": "src/app.js",
+    "from": "    return Math.max(config.refreshSeconds, needed) * SECOND;",
+    "to": "    return config.refreshSeconds * SECOND;"
+  },
+  {
+    "name": "no gap between two requests",
+    "file": "src/app.js",
+    "from": "      const wait = this.lastRequestMono + REQUEST_GAP - this.monotonic();",
+    "to": "      const wait = 0;"
+  },
+  {
+    "name": "pause not checked in readStop",
+    "file": "src/app.js",
+    "from": "    if (this.pausedFor() > 0) {\n      this.recordFailure(watch, { kind: 'paused' });\n      return;\n    }\n",
+    "to": ""
+  },
+  {
+    "name": "pause not checked before a login",
+    "file": "src/app.js",
+    "from": "    if (this.pausedFor(mono) > 0) return { kind: 'paused' };\n",
+    "to": ""
+  },
+  {
+    "name": "Retry-After ignored",
+    "file": "src/app.js",
+    "from": "      if (Number.isFinite(result.retryAfter) && result.retryAfter > duration) {",
+    "to": "      if (false) {"
+  },
+  {
+    "name": "5xx pause not doubled",
+    "file": "src/app.js",
+    "from": "        duration = PAUSE_5XX_FIRST * 2 ** (pause.level5xx - 1);",
+    "to": "        duration = PAUSE_5XX_FIRST;"
+  },
+  {
+    "name": "pause not restored at restart",
+    "file": "src/app.js",
+    "from": "      if (this.pauseUntilMono === null || this.pauseUntilMono < until) this.pauseUntilMono = until;",
+    "to": "      void until;"
+  },
+  {
+    "name": "429 on arrivals does not pause",
+    "file": "src/app.js",
+    "from": "        if (['rate', 'server', 'http'].includes(read.kind)) {",
+    "to": "        if (['server', 'http'].includes(read.kind)) {"
+  },
+  {
+    "name": "refused credentials still sent",
+    "file": "src/app.js",
+    "from": "    if (this.isRefused() && !this.probing) return { kind: 'refused' };\n",
+    "to": ""
+  },
+  {
+    "name": "refusal not persisted",
+    "file": "src/app.js",
+    "from": "    this.persisted.refused = { a: this.credPrint('a', cred), b: this.credPrint('b', cred) };",
+    "to": "    this.persisted.refused = null;"
+  },
+  {
+    "name": "restart refusal on one print only",
+    "file": "src/app.js",
+    "from": "    return !!r && r.a === this.credPrint('a') && r.b === this.credPrint('b');",
+    "to": "    return !!r && r.a === this.credPrint('a');"
+  },
+  {
+    "name": "refusal kept when credentials change",
+    "file": "src/app.js",
+    "from": "    if (this.lastCred !== undefined && this.lastCred !== cred) {\n      this.refusedCred = null;\n      this.persisted.refused = null;",
+    "to": "    if (this.lastCred !== undefined && this.lastCred !== cred) {"
+  },
+  {
+    "name": "success does not lift the refusal",
+    "file": "src/app.js",
+    "from": "    this.acceptedCred = cred;\n    this.refusedCred = null;\n    this.persisted.refused = null;",
+    "to": "    this.acceptedCred = cred;"
+  },
+  {
+    "name": "button not spaced 30 s",
+    "file": "src/app.js",
+    "from": "    if (this.lastLoginMono !== null && this.monotonic() - this.lastLoginMono < PROBE_GAP) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "token reused after its end",
+    "file": "src/app.js",
+    "from": "    if (this.token && mono < this.token.expiresMono - TOKEN_MARGIN) return { token: this.token };",
+    "to": "    if (this.token) return { token: this.token };"
+  },
+  {
+    "name": "token not extended by a call",
+    "file": "src/app.js",
+    "from": "      if (this.token === token) token.expiresMono = answer.sentMono + token.ttl * SECOND;\n",
+    "to": ""
+  },
+  {
+    "name": "fresh token refused renews again (loop)",
+    "file": "src/app.js",
+    "from": "        if (token.round === this.roundSeq || attempt > 0) {",
+    "to": "        if (attempt > 2) {"
+  },
+  {
+    "name": "two logins per round",
+    "file": "src/app.js",
+    "from": "    if (this.loginFailure) return { kind: this.loginFailure };\n",
+    "to": ""
+  },
+  {
+    "name": "daily counter of MobilityLabs ignored",
+    "file": "src/app.js",
+    "from": "    if (read.counter && read.counter.current >= read.counter.daily) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "clock skew not checked",
+    "file": "src/app.js",
+    "from": "    if (Math.abs(skew) > CLOCK_SKEW) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "stamp vs Date not checked",
+    "file": "src/app.js",
+    "from": "      if (Math.abs(read.at - fresh.at) > STAMP_SKEW) {",
+    "to": "      if (false) {"
+  },
+  {
+    "name": "empty unnamed stop published",
+    "file": "src/app.js",
+    "from": "      if (list.length === 0 && !this.isConfirmed(watch)) {",
+    "to": "      if (false) {"
+  },
+  {
+    "name": "stop error not held 30 min",
+    "file": "src/app.js",
+    "from": "    return !!entry && mono - entry.mono < STOP_RETRY;",
+    "to": "    return false;"
+  },
+  {
+    "name": "restart reads at once",
+    "file": "src/app.js",
+    "from": "        wait = Math.max(0, last + this.interval - wall);",
+    "to": "        wait = 0;"
+  },
+  {
+    "name": "unreadable /data reads at once",
+    "file": "src/app.js",
+    "from": "        wait = Math.max(0, this.startMono + REFRESH_MIN * SECOND - mono);",
+    "to": "        wait = 0;"
+  },
+  {
+    "name": "unchanged configuration reads at once",
+    "file": "src/app.js",
+    "from": "        wait = Math.max(0, this.lastAttemptMono + this.interval - mono);",
+    "to": "        wait = 0;"
+  },
+  {
+    "name": "unreadable /data overwritten",
+    "file": "src/app.js",
+    "from": "    if (!this.loaded || this.storeStatus === 'unreadable') return false;",
+    "to": "    if (!this.loaded) return false;"
+  },
+  {
+    "name": "merge loses the memory count",
+    "file": "src/app.js",
+    "from": "    const most = Math.max(count(mem.quota, memPrint), count(file.quota, print));",
+    "to": "    const most = count(file.quota, print);"
+  },
+  {
+    "name": "save failure not said",
+    "file": "src/app.js",
+    "from": "      this.lastSaveFailed = true;\n      return false;",
+    "to": "      return false;"
+  },
+  {
+    "name": "stop does not abort the request",
+    "file": "src/app.js",
+    "from": "    this.inflightAbort?.abort();\n",
+    "to": ""
+  },
+  {
+    "name": "getConfig not retried",
+    "file": "src/app.js",
+    "from": "        await this.sleep(delay);\n        if (conn !== this.connGen) return;\n        delay = Math.min(delay * 2, CONFIG_RETRY_MAX);\n        continue;",
+    "to": "        return;"
+  },
+  {
+    "name": "code 84 not a refusal",
+    "file": "src/api.js",
+    "from": "  if (code === '84') return { ok: false, kind: 'refused' };",
+    "to": ""
+  },
+  {
+    "name": "401 at login is a refusal",
+    "file": "src/api.js",
+    "from": "  if (answer.status !== 200) return { ok: false, kind: 'http' };\n  if (code === null) return { ok: false, kind: 'format' };\n  if (code !== '00' && code !== '01')",
+    "to": "  if (answer.status === 401 || answer.status === 403) return { ok: false, kind: 'refused' };\n  if (answer.status !== 200) return { ok: false, kind: 'http' };\n  if (code === null) return { ok: false, kind: 'format' };\n  if (code !== '00' && code !== '01')"
+  },
+  {
+    "name": "token lifetime not bounded",
+    "file": "src/api.js",
+    "from": "ttl === null || ttl < TOKEN_TTL_MIN || ttl > TOKEN_TTL_MAX",
+    "to": "ttl === null"
+  },
+  {
+    "name": "body size not bounded",
+    "file": "src/api.js",
+    "from": "    if (size > max) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "999999 counted as minutes",
+    "file": "src/api.js",
+    "from": "  const far = seconds >= FAR_SECONDS || seconds > HORIZON_SECONDS;",
+    "to": "  const far = false;"
+  },
+  {
+    "name": "other stops' arrivals kept",
+    "file": "src/api.js",
+    "from": "    else if (arrival.stop === stop) arrivals.push(arrival);",
+    "to": "    else arrivals.push(arrival);"
+  },
+  {
+    "name": "CR/LF allowed in the passKey",
+    "file": "src/constants.js",
+    "from": "export const PASS_KEY_PATTERN = /^[A-Za-z0-9._~+/=-]{8,512}$/;",
+    "to": "export const PASS_KEY_PATTERN = /^[^]{8,512}$/;"
+  },
+  {
+    "name": "passKey without client id used",
+    "file": "src/config.js",
+    "from": "  if (clientId && passKey) credentials = { clientId, passKey };",
+    "to": "  if (passKey) credentials = { clientId, passKey };"
+  },
+  {
+    "name": "line filter ignored",
+    "file": "src/stop.js",
+    "from": "    if (lines.size > 0 && !lines.has(arrival.line)) continue;\n",
+    "to": ""
+  }
+]

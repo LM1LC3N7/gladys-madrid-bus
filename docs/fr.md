@@ -1,67 +1,77 @@
-# Template de démonstration
+# Madrid Bus Departures
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Intégration non officielle, sans lien avec EMT Madrid. **Powered by EMT de Madrid** (source des données : EMT Madrid
+MobilityLabs, https://mobilitylabs.emtmadrid.es/).
 
-## Ce que vous obtenez
+Elle affiche les prochains bus à quatre arrêts de bus de Madrid au plus, lus par l'API officielle MobilityLabs : le
+prochain bus et le suivant avec leur heure, le nombre de bus attendus dans les 30 minutes, et un résumé par ligne.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Cette intégration n'a **jamais été testée avec de vrais identifiants** : les réponses de MobilityLabs ont été
+simulées d'après sa documentation officielle (apidocs.emtmadrid.es) et d'après les réponses que l'API donne sans
+compte.
+
+## Ce qu'il faut
+
+1. Un compte gratuit sur le portail MobilityLabs (https://mobilitylabs.emtmadrid.es/).
+2. Une application enregistrée dans ce compte (gratuit) : le portail donne son **identifiant client**
+   (`X-ClientId`) et sa **passKey**. L'intégration se connecte avec ces deux valeurs seulement (la connexion
+   « protected » de MobilityLabs) : l'e-mail et le mot de passe du compte ne sont ni demandés ni utilisés.
+
+Lisez les conditions d'utilisation de MobilityLabs (https://mobilitylabs.emtmadrid.es/sip/terms-of-use) :
+l'identifiant est personnel, et l'EMT peut le bloquer en cas d'usage abusif.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+- **Identifiant client** et **passKey** : les deux valeurs de votre application. La passKey est gardée par Gladys
+  dans sa base, pas réaffichée et envoyée seulement à MobilityLabs. Aucune des deux n'est écrite dans les journaux,
+  le statut ou `/data`.
+- **Langue** : des noms d'appareils et des textes (les noms d'arrêts et destinations restent en espagnol, comme
+  l'API les donne).
+- **Intervalle de lecture** : 30 à 600 secondes (60 par défaut). MobilityLabs ne publie pas de fréquence de mise à
+  jour de ses estimations ; 30 secondes est l'intervalle le plus court permis.
+- **Budget quotidien** : 500 à 100 000 requêtes par jour de Madrid (10 000 par défaut). MobilityLabs accorde
+  250 000 appels par jour à une application enregistrée. Chaque arrêt coûte une requête par lecture ; une connexion
+  une de plus. Quand les arrêts et l'intervalle ne tiendraient pas dans 90 % du budget, l'intervalle est allongé, et
+  le statut le dit.
+- **Arrêts de bus 1 à 4** : le numéro d'arrêt affiché sur le poteau (ex. 62), un nom facultatif, et au besoin les
+  lignes à garder (ex. `27, N26`).
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## Appareils
 
-## Actions
+Un appareil par arrêt, en lecture seule, nommé d'après l'arrêt (ou le nom saisi) :
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+- **Prochain bus** et **Bus suivant** (textes) : « 27 → PLAZA CASTILLA dans 4 min (21:51) ». Un bus au-delà de
+  l'horizon des estimations s'affiche « dans plus de 45 min » (90 pour les lignes de nuit, dont le nom commence
+  par N).
+- **Bus attendus (30 min)** (compteur) : pour les scènes.
+- **Passages** (texte) : l'heure de lecture, puis les minutes par ligne et destination.
 
-## Scènes
+Ajoutez les appareils depuis l'onglet **Découverte** de l'intégration.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+## Comment elle lit
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- Une requête à la fois, à 1 s d'écart au moins ; une requête par arrêt et par lecture.
+- Le jeton d'accès donné par la connexion reste en mémoire seulement. Il est renouvelé 30 s avant la fin que
+  MobilityLabs a donnée (chaque appel la repousse). Un jeton refusé (HTTP 401, code 80) est renouvelé une fois dans
+  la lecture ; un jeton de la même lecture de nouveau refusé met les lectures en pause (ce n'est pas un refus de vos
+  identifiants).
+- Des identifiants refusés (la connexion répond le code 84) ne sont plus envoyés tant que vous ne les changez pas,
+  ou que le bouton **Voir la dernière lecture / réessayer la connexion** ne réussit pas (une connexion, 30 s au
+  moins après la précédente). Après un redémarrage, le refus est reconnu par deux empreintes salées de 8 bits
+  gardées dans `/data`, pas par les identifiants eux-mêmes.
+- HTTP 429 : une pause de 2 minutes, doublée à chaque nouveau 429, jusqu'à 6 heures, plus longue si `Retry-After`
+  le demande. Erreurs du serveur et réponses inattendues : 1 minute, doublée, jusqu'à 6 heures. La pause est
+  gardée dans `/data`.
+- Quand le compteur quotidien que MobilityLabs donne à la connexion est atteint, les lectures s'arrêtent jusqu'à
+  0 h 05, heure de Madrid (une heure au moins).
+- Un redémarrage, une reconnexion ou l'enregistrement d'une configuration inchangée ne lit pas plus tôt que
+  l'intervalle.
+- Une réponse n'est utilisée que si sa `Date` est à moins de 5 minutes de l'horloge de la machine de Gladys et son
+  heure propre à moins de 3 minutes de sa `Date` ; sinon rien n'est publié et le statut dit pourquoi.
+- Un arrêt vide est publié « aucun bus attendu » seulement une fois que MobilityLabs a nommé l'arrêt (un numéro
+  mal saisi ne publie rien). Un arrêt qui reçoit un code d'erreur est redemandé après 30 minutes.
 
-## Tableau de bord
+## Statut et bouton
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
-
-## Dépannage
-
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+Le statut de l'intégration dit, par arrêt, la dernière lecture et l'échec éventuel, les requêtes du jour, la pause
+en cours et la prochaine lecture. Le bouton montre la même chose, et réessaie une fois des identifiants refusés.
