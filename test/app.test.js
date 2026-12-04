@@ -21,6 +21,7 @@ import {
   defaultWorld,
   json,
   local,
+  loginDoc,
   published,
   setup,
   statusEn,
@@ -602,6 +603,8 @@ test('one login per round: a failed login is not tried again for each stop', asy
   t.after(() => s.app.stop());
   await s.begin();
   assert.equal(api.count('login'), 1);
+  assert.match(statusEn(s.fake), /could not be reached/, 'every stop says the login failure');
+  assert.doesNotMatch(statusEn(s.fake), /did not accept a token/);
   await s.wait(MINUTE);
   assert.equal(api.count('login'), 2);
   assert.match(statusEn(s.fake), /could not be reached/);
@@ -650,4 +653,190 @@ test('changing the credentials lifts the refusal at once, in memory and in /data
   await s.app.start({ ...HOME, pass_key: `${PASS_KEY}2` });
   assert.equal(s.app.isRefused(), false);
   assert.equal(s.app.persisted.refused, null);
+});
+
+// --- Corrections after the review r1 -----------------------------------------
+
+test('arrivals that always answer 401 code 80: the pauses double, a login never lifts them (24 h)', async (t) => {
+  const api = createApi((call, a) =>
+    call.kind === 'arrivals'
+      ? json(
+          { code: '80', description: 'token not found', data: [] },
+          { status: 401, date: a.clock.now() },
+        )
+      : defaultWorld(call, a),
+  );
+  const s = await setup({ api });
+  t.after(() => s.app.stop());
+  await s.app.start(HOME);
+  await s.wait(0);
+  for (let hour = 0; hour < 24; hour += 1) await s.wait(HOUR);
+  const logins = api.count('login');
+  assert.ok(logins >= 8, `the pauses end and start again (${logins} logins)`);
+  assert.ok(logins <= 15, `at most a dozen logins a day, not hundreds (${logins})`);
+  assert.ok(s.app.persisted.pause.level5xx >= 8, 'the level survived the logins');
+});
+
+test('a login alone does not reset the pause levels; a read of arrivals does', async (t) => {
+  let fail = true;
+  const api = createApi((call, a) =>
+    call.kind === 'arrivals' && fail
+      ? json('', { status: 503, date: a.clock.now() })
+      : defaultWorld(call, a),
+  );
+  const s = await setup({ api });
+  t.after(() => s.app.stop());
+  await s.begin();
+  assert.equal(s.app.persisted.pause.level5xx, 1);
+  s.app.token = null;
+  s.app.pauseUntilMono = null;
+  s.app.roundSeq += 1;
+  s.app.loginFailure = null;
+  const got = await s.app.ensureToken(s.app.gen);
+  assert.ok(got.token, 'login done');
+  assert.equal(s.app.persisted.pause.level5xx, 1, 'not reset by the login');
+  fail = false;
+  await s.wait(5 * MINUTE);
+  assert.equal(s.store.data.pause, null, 'reset by a successful read');
+});
+
+test('one unreadable item among readable ones: nothing new is published, the status says it', async (t) => {
+  let bad = false;
+  const api = createApi((call, a) =>
+    call.kind === 'arrivals' && bad
+      ? arrivalsDoc(a.clock.now(), [arrival(300), arrival('soon', { line: '45' }), arrival(600)])
+      : defaultWorld(call, a),
+  );
+  const s = await setup({ api });
+  t.after(() => s.app.stop());
+  await s.begin();
+  const before = published(s.fake, COUNT).length;
+  bad = true;
+  await s.wait(2 * MINUTE);
+  assert.equal(published(s.fake, COUNT).length, before, 'no counter, no next bus published');
+  assert.equal(published(s.fake, NEXT).length, before);
+  assert.match(statusEn(s.fake), /cannot be read/);
+});
+
+test('an edit just after a restart never reads before the minimum interval (/data readable or not)', async (t) => {
+  const store = createMemoryStore();
+  const first = await setup({ store });
+  await first.begin();
+  await first.app.stop();
+  for (const [name, st] of [
+    ['readable', store],
+    ['unreadable', createMemoryStore(undefined, { status: 'unreadable' })],
+  ]) {
+    const s = await setup({ store: st, start: START + 10 * SECOND });
+    t.after(() => s.app.stop());
+    await s.app.start(HOME);
+    await s.wait(0);
+    await s.wait(10 * SECOND);
+    await s.app.start({ ...HOME, stop1_stop: '72' });
+    await s.wait(5 * SECOND);
+    assert.equal(s.api.calls.length, 0, `${name}: not read at once`);
+    await s.wait(30 * SECOND);
+    assert.ok(s.api.count('arrivals') >= 1, `${name}: read after the minimum`);
+  }
+});
+
+test('a token too short for the round: still one login per round', async (t) => {
+  const config = { ...HOME, stop2_stop: '72', stop3_stop: '73', refresh_seconds: 600 };
+  const api = createApi((call, a) => {
+    if (call.kind === 'login') {
+      a.tokens += 1;
+      return loginDoc(a.clock.now(), { token: tokenOf(a.tokens), ttl: 60 });
+    }
+    return 'timeout';
+  });
+  const s = await setup({ api, config });
+  t.after(() => s.app.stop());
+  await s.app.start(config);
+  await s.wait(0);
+  await s.wait(100 * SECOND);
+  assert.equal(api.count('login'), 1, 'the token ended inside the round: no second login');
+  assert.ok(api.count('arrivals') >= 2);
+});
+
+test('two stops with an error code on the same token: the token is dropped, a login 30 min later', async (t) => {
+  const config = { ...HOME, stop2_stop: '72' };
+  const api = createApi((call, a) =>
+    call.kind === 'arrivals'
+      ? json({ code: '81', data: [] }, { date: a.clock.now() })
+      : defaultWorld(call, a),
+  );
+  const s = await setup({ api, config });
+  t.after(() => s.app.stop());
+  await s.begin(config);
+  assert.equal(api.count('login'), 1);
+  assert.equal(s.app.token, null);
+  await s.wait(HOUR);
+  const logins = api.count('login');
+  assert.ok(logins >= 2 && logins <= 3, `a login about every 30 min at most (${logins})`);
+  // One stop alone: nothing to tell its error from a wrong number, the token stays.
+  const one = await setup({ api: createApi(api.world) });
+  t.after(() => one.app.stop());
+  await one.begin();
+  assert.ok(one.app.token);
+});
+
+test('stop(): the state of the round cut short is saved (a pause set during the round)', async (t) => {
+  const s = await setup();
+  t.after(() => s.app.stop());
+  await s.begin();
+  assert.equal(s.store.data.pause, null);
+  s.app.startPause({ kind: 'rate', status: 429 });
+  await s.app.stop();
+  assert.equal(s.store.data.pause.kind, 'rate');
+});
+
+test('stop() hands back within 2 s when /data does not answer', async () => {
+  const s = await setup();
+  await s.begin();
+  let release;
+  s.store.hold = new Promise((resolve) => (release = resolve));
+  let done = false;
+  const stopping = s.app.stop().then(() => (done = true));
+  await s.wait(2100);
+  assert.equal(done, true);
+  release();
+  await stopping;
+});
+
+test('call(): nothing leaves during a pause; one request in flight at a time', async (t) => {
+  const s = await setup();
+  t.after(() => s.app.stop());
+  await s.begin();
+  const spec = {
+    url: `${s.app.base}/v2/transport/busemtmad/stops/62/arrives/`,
+    method: 'POST',
+    headers: {},
+    body: '{}',
+  };
+  s.app.startPause({ kind: 'rate', status: 429 });
+  const sent = s.api.calls.length;
+  const out = await s.app.call(spec, s.app.gen);
+  assert.equal(out.kind, 'paused');
+  assert.equal(s.api.calls.length, sent);
+  s.app.clearPause();
+  s.api.world = (call, a) =>
+    new Promise((resolve) => a.clock.timers.setTimeout(() => resolve(defaultWorld(call, a)), 5000));
+  const both = Promise.all([s.app.call(spec, s.app.gen), s.app.call(spec, s.app.gen)]);
+  for (let i = 0; i < 14; i += 1) await s.wait(SECOND);
+  await both;
+  assert.equal(s.api.calls.length, sent + 2);
+  assert.equal(s.api.peak, 1);
+});
+
+test('isRefused(): in the process, the exact pair decides, whatever the prints of /data say', async (t) => {
+  const s = await setup();
+  t.after(() => s.app.stop());
+  await s.begin();
+  const app = s.app;
+  app.persisted.refused = { a: app.credPrint('a'), b: app.credPrint('b') };
+  app.acceptedCred = null;
+  app.refusedCred = 'another pair';
+  assert.equal(app.isRefused(), false);
+  app.refusedCred = null;
+  assert.equal(app.isRefused(), true, 'after a restart the two prints decide');
 });

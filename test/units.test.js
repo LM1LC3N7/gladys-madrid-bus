@@ -116,7 +116,7 @@ test('arrivals: token, codes, the stop asked only, far, unreadable, bounded', ()
       arrival(999999),
       arrival(4 * 3600),
       arrival(30, { stop: '63' }),
-      arrival(30, { line: '' }),
+      arrival('soon', { stop: '63' }),
     ]),
   );
   assert.equal(read.ok, true);
@@ -131,6 +131,17 @@ test('arrivals: token, codes, the stop asked only, far, unreadable, bounded', ()
     ],
   );
   assert.equal(ok(arrivalsDoc(NOW, [arrival(-5)])).kind, 'unreadable');
+  // One unreadable item among readable ones: a bus of this stop may be lost, nothing is read.
+  for (const bad of [
+    arrival('soon'),
+    arrival(null),
+    arrival(1.5),
+    arrival(30, { line: '' }),
+    null,
+  ]) {
+    assert.equal(ok(arrivalsDoc(NOW, [arrival(300), bad, arrival(600)])).kind, 'unreadable');
+  }
+  assert.equal(ok(arrivalsDoc(NOW, [arrival(300), arrival(30, { stop: 'x' })])).kind, 'unreadable');
   assert.equal(ok(arrivalsDoc(NOW, [arrival('12a')])).kind, 'unreadable');
   assert.equal(ok(arrivalsDoc(NOW, new Array(301).fill(arrival(5)))).kind, 'format');
   assert.equal(ok(arrivalsDoc(NOW, [], { name: null })).stopSeen, false);

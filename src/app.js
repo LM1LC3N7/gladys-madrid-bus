@@ -135,6 +135,7 @@ export class BusApp {
     this.roundSeq = 0;
     /** Why the login of this round failed (one login per round at most). */
     this.loginFailure = null;
+    this.loginRound = null;
     this.lastLoginMono = null;
     /** The exact credentials refused / accepted in this process (memory only). */
     this.refusedCred = null;
@@ -385,6 +386,11 @@ export class BusApp {
     } else if (this.lastAttemptMono !== null) {
       // Another stop: read soon, but never two rounds closer than the minimum.
       wait = Math.max(0, this.lastAttemptMono + REFRESH_MIN * SECOND - mono);
+    } else if (this.dataTells && isTime(last)) {
+      // Edited soon after a restart: the minimum counts from the last attempt of /data.
+      wait = Math.max(0, last + REFRESH_MIN * SECOND - wall);
+    } else {
+      wait = Math.max(0, this.startMono + REFRESH_MIN * SECOND - mono);
     }
     const pause = this.persisted.pause;
     if (
@@ -869,6 +875,9 @@ export class BusApp {
     if (this.isRefused() && !this.probing) return { kind: 'refused' };
     if (this.pausedFor(mono) > 0) return { kind: 'paused' };
     if (this.loginFailure) return { kind: this.loginFailure };
+    // One login per round, even when the token it gave is already too short.
+    if (this.loginRound === this.roundSeq) return { kind: 'token' };
+    this.loginRound = this.roundSeq;
     const cred = this.credString();
     const { clientId, passKey } = this.config.credentials;
     this.lastLoginMono = mono;
@@ -905,7 +914,9 @@ export class BusApp {
       round: this.roundSeq,
     };
     this.counter = read.counter ? { ...read.counter, at: this.now() } : null;
-    this.clearPause();
+    // The levels of the pauses are NOT reset by a login: only a successful
+    // read of arrivals does (a token the arrivals always refuse would
+    // otherwise log in again at every second round).
     if (read.counter && read.counter.current >= read.counter.daily) {
       this.logger.warn('MobilityLabs says the daily limit of the application is reached');
       this.startPause({ kind: 'quota' });
@@ -1019,6 +1030,17 @@ export class BusApp {
           });
           this.recordFailure(watch, { kind: read.kind, status: answer.status });
         } else if (read.kind === 'api_error') {
+          // Two stops answered with an error code on the same token: the token
+          // may be the cause (an unknown code of expiry). Dropped; the next
+          // read, 30 min later, logs in again (one login per round).
+          if (this.token === token) {
+            token.errorStops ??= new Set();
+            token.errorStops.add(key);
+            if (token.errorStops.size >= 2) {
+              this.logger.warn('Two stops got an error code with this token: it is dropped');
+              this.token = null;
+            }
+          }
           this.stopErrors.set(key, {
             fingerprint: this.fingerprint(watch),
             mono: this.monotonic(),

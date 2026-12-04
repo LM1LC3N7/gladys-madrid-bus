@@ -1,10 +1,11 @@
 # Madrid Bus Departures
 
 Intégration non officielle, sans lien avec EMT Madrid. **Powered by EMT de Madrid** (source des données : EMT Madrid
-MobilityLabs, https://mobilitylabs.emtmadrid.es/).
+MobilityLabs, https://mobilitylabs.emtmadrid.es/ ; EMT Madrid : https://www.emtmadrid.es/).
 
 Elle affiche les prochains bus à quatre arrêts de bus de Madrid au plus, lus par l'API officielle MobilityLabs : le
-prochain bus et le suivant avec leur heure, le nombre de bus attendus dans les 30 minutes, et un résumé par ligne.
+prochain bus et le suivant avec leur heure, le nombre de bus attendus dans les 30 minutes (MobilityLabs estime au plus les deux prochains bus de chaque ligne :
+le compteur ne dépasse donc pas deux par ligne), et un résumé par ligne.
 
 Cette intégration n'a **jamais été testée avec de vrais identifiants** : les réponses de MobilityLabs ont été
 simulées d'après sa documentation officielle (apidocs.emtmadrid.es) et d'après les réponses que l'API donne sans
@@ -55,10 +56,14 @@ Ajoutez les appareils depuis l'onglet **Découverte** de l'intégration.
   MobilityLabs a donnée (chaque appel la repousse). Un jeton refusé (HTTP 401, code 80) est renouvelé une fois dans
   la lecture ; un jeton de la même lecture de nouveau refusé met les lectures en pause (ce n'est pas un refus de vos
   identifiants).
-- Des identifiants refusés (la connexion répond le code 84) ne sont plus envoyés tant que vous ne les changez pas,
+- Des identifiants refusés (la connexion a répondu le code 84 quand il a été observé en direct avec un identifiant
+  client inconnu ; la documentation officielle ne liste aucun code d'erreur pour la connexion) ne sont plus envoyés tant que vous ne les changez pas,
   ou que le bouton **Voir la dernière lecture / réessayer la connexion** ne réussit pas (une connexion, 30 s au
   moins après la précédente). Après un redémarrage, le refus est reconnu par deux empreintes salées de 8 bits
-  gardées dans `/data`, pas par les identifiants eux-mêmes.
+  gardées dans `/data`, pas par les identifiants eux-mêmes. Tout autre code d'erreur de la connexion n'est pas un
+  refus : il met les lectures en pause, avec des pauses qui doublent (jusqu'à 6 heures).
+- Un jeton neuf que les arrivées refusent encore met les lectures en pause, et les pauses doublent ; seule une
+  lecture réussie des arrivées les remet au plus court. Une connexion seule ne le fait jamais.
 - HTTP 429 : une pause de 2 minutes, doublée à chaque nouveau 429, jusqu'à 6 heures, plus longue si `Retry-After`
   le demande. Erreurs du serveur et réponses inattendues : 1 minute, doublée, jusqu'à 6 heures. La pause est
   gardée dans `/data`.
@@ -69,7 +74,10 @@ Ajoutez les appareils depuis l'onglet **Découverte** de l'intégration.
 - Une réponse n'est utilisée que si sa `Date` est à moins de 5 minutes de l'horloge de la machine de Gladys et son
   heure propre à moins de 3 minutes de sa `Date` ; sinon rien n'est publié et le statut dit pourquoi.
 - Un arrêt vide est publié « aucun bus attendu » seulement une fois que MobilityLabs a nommé l'arrêt (un numéro
-  mal saisi ne publie rien). Un arrêt qui reçoit un code d'erreur est redemandé après 30 minutes.
+  mal saisi ne publie rien). Un arrêt qui reçoit un code d'erreur est redemandé après 30 minutes (deux arrêts qui reçoivent un code d'erreur
+  avec le même jeton font jeter ce jeton, et la lecture suivante se reconnecte).
+- Une réponse dont un passage est illisible ne publie rien de neuf (le statut le dit) : un bus qui peut être le
+  prochain manquerait.
 
 ## Statut et bouton
 

@@ -242,8 +242,8 @@
   {
     "name": "other stops' arrivals kept",
     "file": "src/api.js",
-    "from": "    else if (arrival.stop === stop) arrivals.push(arrival);",
-    "to": "    else arrivals.push(arrival);"
+    "from": "      if (arrival.stop === stop) arrivals.push(arrival);",
+    "to": "      arrivals.push(arrival);"
   },
   {
     "name": "CR/LF allowed in the passKey",
@@ -261,6 +261,72 @@
     "name": "line filter ignored",
     "file": "src/stop.js",
     "from": "    if (lines.size > 0 && !lines.has(arrival.line)) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "login success lifts the pause levels",
+    "file": "src/app.js",
+    "from": "    this.counter = read.counter ? { ...read.counter, at: this.now() } : null;\n",
+    "to": "    this.counter = read.counter ? { ...read.counter, at: this.now() } : null;\n    this.clearPause();\n"
+  },
+  {
+    "name": "one unreadable item among readable ones tolerated",
+    "file": "src/api.js",
+    "from": "  if (bad > 0) return { ok: false, kind: 'unreadable' };",
+    "to": "  if (bad > 0 && arrivals.length === 0) return { ok: false, kind: 'unreadable' };"
+  },
+  {
+    "name": "unreadable item of another stop counted",
+    "file": "src/api.js",
+    "from": "if (other === null || String(other) === stop) bad += 1;",
+    "to": "bad += 1;"
+  },
+  {
+    "name": "edit after restart reads at once (/data readable)",
+    "file": "src/app.js",
+    "from": "wait = Math.max(0, last + REFRESH_MIN * SECOND - wall);\n    } else {",
+    "to": "wait = 0;\n    } else {"
+  },
+  {
+    "name": "edit after restart reads at once (/data unreadable)",
+    "file": "src/app.js",
+    "from": "      wait = Math.max(0, this.startMono + REFRESH_MIN * SECOND - mono);\n    }\n    const pause",
+    "to": "      wait = 0;\n    }\n    const pause"
+  },
+  {
+    "name": "second login in a round with a short token",
+    "file": "src/app.js",
+    "from": "    if (this.loginRound === this.roundSeq) return { kind: 'token' };\n",
+    "to": ""
+  },
+  {
+    "name": "token kept after two stops got an error code",
+    "file": "src/app.js",
+    "from": "if (token.errorStops.size >= 2) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "final save of stop() removed",
+    "file": "src/app.js",
+    "from": "    this.inflightAbort?.abort();\n    await this.persist();",
+    "to": "    this.inflightAbort?.abort();"
+  },
+  {
+    "name": "call() does not wait for the request in flight",
+    "file": "src/app.js",
+    "from": "      if (this.inflight) {\n        await this.inflight;\n        continue;\n      }\n",
+    "to": ""
+  },
+  {
+    "name": "call() sends during a pause",
+    "file": "src/app.js",
+    "from": "    if (this.pausedFor() > 0) return { status: 0, kind: 'paused' };\n    const sentMono",
+    "to": "    const sentMono"
+  },
+  {
+    "name": "in-process exact pair comparison removed",
+    "file": "src/app.js",
+    "from": "    if (this.refusedCred !== null) return this.refusedCred === cred;\n",
     "to": ""
   }
 ]

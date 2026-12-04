@@ -2,9 +2,10 @@
 
 Unofficial [Gladys Assistant](https://gladysassistant.com) integration: the next buses at your Madrid stops, read
 through the official MobilityLabs API. Not affiliated with EMT Madrid. **Powered by EMT de Madrid** (data source:
-EMT Madrid MobilityLabs).
+EMT Madrid MobilityLabs; https://www.emtmadrid.es/).
 
-- Up to four stops, one read-only device each: next bus, following bus, buses expected within 30 minutes, summary.
+- Up to four stops, one read-only device each: next bus, following bus, buses expected within 30 minutes (at most the next two buses
+  of each line, as MobilityLabs estimates no more), summary.
 - The "protected" MobilityLabs login: the client id and passKey of an application you register (free) on
   https://mobilitylabs.emtmadrid.es/; the account e-mail and password are not used. The access token stays in memory.
 - A daily budget of requests (10,000 by default, MobilityLabs grants 250,000 to a registered application), counted

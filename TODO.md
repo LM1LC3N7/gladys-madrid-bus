@@ -21,6 +21,9 @@
 - [ ] Whether the daily counter (`apiCounter`) resets at midnight Madrid time (assumed: a reached counter pauses
       until 00:05 Madrid time, one hour at least), and whether the arrivals answer a quota error by a code.
 - [ ] Whether the login counts as a hit (counted here, the safe side).
+- [ ] Which error codes the arrivals give for an expired token besides 80 (assumed: none). Two stops answered with
+      an error code on the same token drop it; a single configured stop cannot tell a wrong number from a token,
+      and keeps its token (asked again every 30 min).
 
 ## Decisions
 

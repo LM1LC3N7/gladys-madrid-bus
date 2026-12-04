@@ -246,11 +246,17 @@ export function readArrivals(answer, stop) {
   let bad = 0;
   for (const item of items) {
     const arrival = readArrival(item);
-    if (!arrival) bad += 1;
-    else if (arrival.stop === stop) arrivals.push(arrival);
+    if (arrival) {
+      if (arrival.stop === stop) arrivals.push(arrival);
+      continue;
+    }
+    // An unreadable item of another stop does not matter; any other may be a bus
+    // of this stop whose time is lost: a read that says "27 in 5 min" while a
+    // closer bus is unknown would be wrong.
+    const other = isObject(item) ? readWhole(item.stop, 99999) : null;
+    if (other === null || String(other) === stop) bad += 1;
   }
-  // Some items unreadable and none readable: the format changed.
-  if (bad > 0 && arrivals.length === 0) return { ok: false, kind: 'unreadable' };
+  if (bad > 0) return { ok: false, kind: 'unreadable' };
   let stopName = null;
   let stopSeen = false;
   const infos = Array.isArray(block.StopInfo) ? block.StopInfo.slice(0, MAX_ITEMS) : [];

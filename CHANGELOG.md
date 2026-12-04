@@ -21,6 +21,18 @@ the notes of the version's GitHub Release.
 - A daily budget of requests counted per Madrid day in `/data`, pauses on 429 and server errors, the daily counter
   of MobilityLabs respected; never a read sooner than the interval, even after a restart.
 
+### Fixed
+
+- A token that the arrivals always refuse (401, code 80) no longer causes a login every other round: a login does
+  not reset the doubling pauses any more, only a successful read of arrivals does.
+- An arrival that cannot be read, among readable ones, no longer publishes a partial read (a wrong count and a wrong
+  next bus): nothing new is published and the status says so.
+- An edit of the configuration just after a restart no longer reads at once: the minimum interval is kept.
+- One login per round at most, even with a short token; two stops answered with an error code on the same token
+  drop it, so the stops are not held for hours.
+- The docs: the login code 84 is observed, not documented; the count covers at most two buses per line; the link to
+  EMT Madrid asked by clause 5.2 of its terms.
+
 ### Security
 
 - `ws` 8.23.1 in the lock (GHSA-37g9-w4hg-h9qr, memory exhaustion from unbounded pong replies; dependency of

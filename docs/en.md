@@ -1,10 +1,11 @@
 # Madrid Bus Departures
 
 Unofficial integration, not affiliated with EMT Madrid. **Powered by EMT de Madrid** (data source: EMT Madrid
-MobilityLabs, https://mobilitylabs.emtmadrid.es/).
+MobilityLabs, https://mobilitylabs.emtmadrid.es/; EMT Madrid: https://www.emtmadrid.es/).
 
 It shows the next buses at up to four Madrid bus stops, read through the official MobilityLabs API: the next and
-the following bus with their time, the number of buses expected within 30 minutes, and a summary per line.
+the following bus with their time, the number of buses expected within 30 minutes (MobilityLabs estimates at most the next two buses of each line, so
+the count never goes beyond two per line), and a summary per line.
 
 This integration was **never tested with real credentials**: the answers of MobilityLabs were simulated from its
 official documentation (apidocs.emtmadrid.es) and from the answers the live API gives without an account.
@@ -49,9 +50,13 @@ Add the devices from the **Discover** tab of the integration.
 - The access token given by the login lives in memory only. It is renewed 30 s before the end MobilityLabs gave it
   (each call extends it). A token refused (HTTP 401, code 80) is renewed once in the read; a token of the same
   read refused again pauses the reads (it is not a refusal of your credentials).
-- Refused credentials (the login answers code 84) are not sent again until you change them, or until the button
+- Refused credentials (the login answered code 84 when it was seen live with an unknown client id; the official
+  documentation lists no error code for the login) are not sent again until you change them, or until the button
   **Show the last read / retry the login** succeeds (one login, 30 s at least after the previous one). After a
   restart, the refusal is recognised by two salted 8-bit prints kept in `/data`, not by the credentials themselves.
+  Any other error code of the login is not a refusal: it pauses the reads, with pauses that double (up to 6 hours).
+- A token that the arrivals keep refusing even when fresh pauses the reads, and the pauses double; only a successful
+  read of arrivals starts them again at the shortest. A login alone never does.
 - HTTP 429: a pause of 2 minutes, doubled on each new 429, up to 6 hours, longer when `Retry-After` asks for more.
   Server errors and unexpected answers: 1 minute, doubled, up to 6 hours. The pause is kept in `/data`.
 - When the daily counter MobilityLabs gives at login is reached, the reads stop until 00:05 Madrid time (one hour at
@@ -60,7 +65,10 @@ Add the devices from the **Discover** tab of the integration.
 - An answer is used only when its `Date` is within 5 minutes of the clock of your Gladys machine and its own time
   within 3 minutes of its `Date`; otherwise nothing is published and the status says why.
 - An empty stop is published as "no bus expected" only once MobilityLabs has named the stop (a mistyped number
-  publishes nothing). A stop answered with an error code is asked again after 30 minutes.
+  publishes nothing). A stop answered with an error code is asked again after 30 minutes (two stops answered with an error code on
+  the same token drop that token, and the next read logs in again).
+- An answer with an arrival that cannot be read publishes nothing new (the status says it): a bus that may be the
+  next one would be missing.
 
 ## Status and button
 
