@@ -73,3 +73,7 @@
   guards kept: "two requests in flight" and "pause not checked in `call()`" (one flow at a time: the button refuses
   while a round runs, and the pause is checked by `readStop` and the login first), "in-process exact comparison
   dropped" (a change of credentials already clears the refusal in memory and in /data).
+
+## Next patch
+
+- Review r2 (`_lots/lot28/reviews/madrid-bus-r2.md`): a stop skipped by the `loginRound` guard shows "did not accept a token it had just given" although no request left (tokens of 60 to 90 s only): show "skipped this round" instead.
