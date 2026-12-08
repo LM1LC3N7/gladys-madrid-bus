@@ -25,3 +25,5 @@ the answers of the live API without an account.
 
 The only runtime dependency is `@gladysassistant/integration-sdk` (Apache-2.0); its license ships in
 `node_modules/@gladysassistant/integration-sdk/LICENSE` of the image.
+
+EMT Madrid and its logo are trademarks of Empresa Municipal de Transportes de Madrid, S.A. This integration is unofficial and is not affiliated with, endorsed or sponsored by Empresa Municipal de Transportes de Madrid, S.A.

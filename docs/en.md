@@ -74,3 +74,5 @@ Add the devices from the **Discover** tab of the integration.
 
 The status of the integration says, per stop, the last read and any failure, the requests of the day, the pause in
 progress and the next read. The button shows the same, and retries refused credentials once.
+
+EMT Madrid and its logo are trademarks of Empresa Municipal de Transportes de Madrid, S.A. This integration is unofficial and is not affiliated with, endorsed or sponsored by Empresa Municipal de Transportes de Madrid, S.A.

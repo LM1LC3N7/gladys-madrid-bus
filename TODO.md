@@ -77,3 +77,4 @@
 ## Next patch
 
 - Review r2 (`_lots/lot28/reviews/madrid-bus-r2.md`): a stop skipped by the `loginRound` guard shows "did not accept a token it had just given" although no request left (tokens of 60 to 90 s only): show "skipped this round" instead.
+- 2026-12-08 — Logo: permitted; header logo of https://www.emtmadrid.es (CSS .logo: /App_Themes/EMTMadrid/images/logo_emtmadrid_m.png); https://www.emtmadrid.es/Servicios/AvisoLegal has only a general clause (all site content needs prior written authorization for reproduction/communication, logos not named): TO REVIEW; holder read there: Empresa Municipal de Transportes de Madrid, S.A.

@@ -83,3 +83,5 @@ Ajoutez les appareils depuis l'onglet **Découverte** de l'intégration.
 
 Le statut de l'intégration dit, par arrêt, la dernière lecture et l'échec éventuel, les requêtes du jour, la pause
 en cours et la prochaine lecture. Le bouton montre la même chose, et réessaie une fois des identifiants refusés.
+
+EMT Madrid et son logo sont des marques d'Empresa Municipal de Transportes de Madrid, S.A. Cette intégration est non officielle, sans lien avec Empresa Municipal de Transportes de Madrid, S.A. ni approuvée par Empresa Municipal de Transportes de Madrid, S.A.

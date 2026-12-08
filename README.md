@@ -35,3 +35,5 @@ to confirm with real credentials.
 
 Apache-2.0 (see [LICENSE](LICENSE)). The data of MobilityLabs is governed by its own terms of use, see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+EMT Madrid and its logo are trademarks of Empresa Municipal de Transportes de Madrid, S.A. This integration is unofficial and is not affiliated with, endorsed or sponsored by Empresa Municipal de Transportes de Madrid, S.A.
