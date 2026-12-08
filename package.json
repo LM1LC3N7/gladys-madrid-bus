@@ -1,6 +1,6 @@
 {
   "name": "gladys-madrid-bus",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Unofficial Madrid bus integration for Gladys Assistant: next buses at your stops, from the MobilityLabs API (Powered by EMT de Madrid).",
   "type": "module",
